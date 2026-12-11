@@ -12,7 +12,8 @@ parking-system/
 ├── .env.example                # Variáveis exigidas (sem segredos reais)
 ├── db/
 │   ├── init.sql               # Schema PostgreSQL
-│   └── seed-users.sh          # Usuários iniciais (senhas via ambiente)
+│   ├── seed-users.sh          # Usuários iniciais (senhas via ambiente)
+│   └── sample-sessions.sql    # Sessões de exemplo, depois dos usuários
 ├── backend/                   # API Node.js + Express
 │   ├── Dockerfile
 │   ├── package.json
@@ -289,7 +290,7 @@ Copie `.env.example` para `.env` na raiz do repositório e preencha os valores. 
 | `DB_NAME` | não (padrão `parking_system`) | Banco usado pela API |
 | `JWT_SECRET` | sim | Sem valor padrão; a API recusa iniciar sem ele |
 | `CORS_ORIGIN` | não | Origem do frontend (`http://localhost:8080` no Compose) |
-| `PORT` | não (padrão `3001`) | Porta da API |
+| `PORT` | não (padrão `3001`) | Porta em que a API escuta e que o Compose publica no host |
 | `NODE_ENV` | não | `production` no Compose |
 | `LOG_LEVEL` | não (padrão `info`) | Nível do Winston |
 | `VITE_API_URL` | não | URL da API embutida no build do frontend |

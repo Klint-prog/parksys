@@ -12,8 +12,9 @@ services:
       SEED_VIEWER_PASSWORD: ${SEED_VIEWER_PASSWORD:?Defina SEED_VIEWER_PASSWORD no arquivo .env}
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql
-      - ./db/seed-users.sh:/docker-entrypoint-initdb.d/seed-users.sh
+      - ./db/init.sql:/docker-entrypoint-initdb.d/01-schema.sql
+      - ./db/seed-users.sh:/docker-entrypoint-initdb.d/02-seed-users.sh
+      - ./db/sample-sessions.sql:/docker-entrypoint-initdb.d/03-sample-sessions.sql
     # Postgres fica somente na rede interna do Compose (sem porta no host).
     # Não publique 5432 em 0.0.0.0. Se precisar de um cliente local, publique
     # só em loopback, por exemplo: "127.0.0.1:5432:5432".
@@ -43,7 +44,7 @@ services:
       CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:8080}
       LOG_LEVEL: ${LOG_LEVEL:-info}
     ports:
-      - "3001:3001"
+      - "${PORT:-3001}:${PORT:-3001}"
     depends_on:
       db:
         condition: service_healthy
