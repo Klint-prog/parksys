@@ -4,18 +4,23 @@ services:
     container_name: parking_db
     restart: unless-stopped
     environment:
-      POSTGRES_USER: parking_user
-      POSTGRES_PASSWORD: parking_secure_pass_2024
-      POSTGRES_DB: parking_system
+      POSTGRES_USER: ${POSTGRES_USER:-parking_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no arquivo .env}
+      POSTGRES_DB: ${POSTGRES_DB:-parking_system}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:?Defina SEED_ADMIN_PASSWORD no arquivo .env}
+      SEED_OPERATOR_PASSWORD: ${SEED_OPERATOR_PASSWORD:?Defina SEED_OPERATOR_PASSWORD no arquivo .env}
+      SEED_VIEWER_PASSWORD: ${SEED_VIEWER_PASSWORD:?Defina SEED_VIEWER_PASSWORD no arquivo .env}
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql
-    ports:
-      - "5432:5432"
+      - ./db/seed-users.sh:/docker-entrypoint-initdb.d/seed-users.sh
+    # Postgres fica somente na rede interna do Compose (sem porta no host).
+    # Não publique 5432 em 0.0.0.0. Se precisar de um cliente local, publique
+    # só em loopback, por exemplo: "127.0.0.1:5432:5432".
     networks:
       - parking_network
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U parking_user -d parking_system"]
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -27,15 +32,16 @@ services:
     container_name: parking_backend
     restart: unless-stopped
     environment:
-      NODE_ENV: production
-      PORT: 3001
-      DB_HOST: db
-      DB_PORT: 5432
-      DB_USER: parking_user
-      DB_PASSWORD: parking_secure_pass_2024
-      DB_NAME: parking_system
-      JWT_SECRET: super_secret_jwt_key_parking_2024
-      CORS_ORIGIN: http://localhost:8080
+      NODE_ENV: ${NODE_ENV:-production}
+      PORT: ${PORT:-3001}
+      DB_HOST: ${DB_HOST:-db}
+      DB_PORT: ${DB_PORT:-5432}
+      DB_USER: ${DB_USER:-parking_user}
+      DB_PASSWORD: ${DB_PASSWORD:?Defina DB_PASSWORD no arquivo .env}
+      DB_NAME: ${DB_NAME:-parking_system}
+      JWT_SECRET: ${JWT_SECRET:?Defina JWT_SECRET no arquivo .env}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:8080}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
     ports:
       - "3001:3001"
     depends_on:
@@ -51,7 +57,7 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
       args:
-        VITE_API_URL: http://localhost:3001
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:3001}
     container_name: parking_frontend
     restart: unless-stopped
     ports:

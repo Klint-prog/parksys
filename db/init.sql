@@ -240,12 +240,7 @@ CREATE TRIGGER calc_session_price BEFORE UPDATE ON parking_sessions FOR EACH ROW
 -- SEED DATA
 -- ================================================
 
--- Default admin user (password: Admin@2024)
-INSERT INTO users (name, email, password_hash, role) VALUES
-('Administrador', 'admin@parkingsystem.com', crypt('Admin@2024', gen_salt('bf')), 'admin'),
-('Operador João', 'joao@parkingsystem.com', crypt('Oper@2024', gen_salt('bf')), 'operator'),
-('Viewer Ana', 'ana@parkingsystem.com', crypt('View@2024', gen_salt('bf')), 'viewer')
-ON CONFLICT (email) DO NOTHING;
+-- Usuários iniciais são criados por db/seed-users.sh com as senhas SEED_*_PASSWORD.
 
 -- Parking spots (Ground floor: A, First floor: B, Second floor: C)
 DO $$

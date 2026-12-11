@@ -5,7 +5,9 @@
   "main": "src/index.js",
   "scripts": {
     "start": "node src/index.js",
-    "dev": "nodemon src/index.js"
+    "dev": "nodemon src/index.js",
+    "test": "node scripts/test-jwt-required.js",
+    "build": "find src scripts -name '*.js' -print0 | xargs -0 -n1 node --check"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
@@ -19,10 +21,12 @@
     "morgan": "^1.10.0",
     "pg": "^8.11.3",
     "pdfkit": "^0.14.0",
-    "uuid": "^9.0.0",
     "winston": "^3.11.0"
   },
   "devDependencies": {
     "nodemon": "^3.0.2"
+  },
+  "overrides": {
+    "minimatch": "^11.0.12"
   }
 }

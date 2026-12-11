@@ -9,8 +9,10 @@ Sistema completo de administração de estacionamento com frontend React moderno
 ```
 parking-system/
 ├── docker-compose.yml          # Orquestração dos containers
+├── .env.example                # Variáveis exigidas (sem segredos reais)
 ├── db/
-│   └── init.sql               # Schema + seed data PostgreSQL
+│   ├── init.sql               # Schema PostgreSQL
+│   └── seed-users.sh          # Usuários iniciais (senhas via ambiente)
 ├── backend/                   # API Node.js + Express
 │   ├── Dockerfile
 │   ├── package.json
@@ -59,31 +61,48 @@ parking-system/
 - [Docker](https://docs.docker.com/get-docker/) 24+
 - [Docker Compose](https://docs.docker.com/compose/) v2+
 
-### 1. Clonar e subir tudo com um comando
+### 1. Configurar segredos e subir
 
 ```bash
 git clone <repo>
 cd parking-system
+cp .env.example .env
+# Edite .env: POSTGRES_PASSWORD, DB_PASSWORD (o mesmo valor), JWT_SECRET
+# e as senhas iniciais SEED_ADMIN_PASSWORD, SEED_OPERATOR_PASSWORD e SEED_VIEWER_PASSWORD.
 docker compose up --build
 ```
 
 > Na primeira vez, aguarde ~60s para o banco inicializar e o backend conectar.
+> O arquivo `.env` não deve ser commitado. Qualquer segredo que já tenha passado pelo Git precisa ser trocado.
 
 ### 2. Acessar o sistema
 
-| Serviço    | URL                      |
-|------------|--------------------------|
-| Frontend   | http://localhost:3000    |
-| Backend API| http://localhost:3001    |
-| PostgreSQL | localhost:5432           |
+| Serviço     | URL                                                                 |
+|-------------|---------------------------------------------------------------------|
+| Frontend    | http://localhost:8080 (imagem Docker) ou http://localhost:3000 (Vite) |
+| Backend API | http://localhost:3001                                               |
+| PostgreSQL  | somente a rede interna `parking_network` (sem porta no host)        |
 
 ### 3. Credenciais de acesso
 
-| Usuário       | Email                          | Senha       | Perfil      |
-|---------------|--------------------------------|-------------|-------------|
-| Administrador | admin@parkingsystem.com        | Admin@2024  | admin       |
-| Operador      | joao@parkingsystem.com         | Oper@2024   | operator    |
-| Visualizador  | ana@parkingsystem.com          | View@2024   | viewer      |
+Não há senhas padrão neste documento. Defina tudo no `.env` (modelo em `.env.example`):
+
+| Variável | Uso |
+|----------|-----|
+| `POSTGRES_PASSWORD` | Senha do usuário do PostgreSQL no container |
+| `DB_PASSWORD` | Senha que a API usa para conectar (igual a `POSTGRES_PASSWORD` no Compose) |
+| `JWT_SECRET` | Segredo de assinatura dos tokens. A API não inicia se estiver ausente |
+| `SEED_ADMIN_PASSWORD` | Senha inicial de `admin@parkingsystem.com` |
+| `SEED_OPERATOR_PASSWORD` | Senha inicial de `joao@parkingsystem.com` |
+| `SEED_VIEWER_PASSWORD` | Senha inicial de `ana@parkingsystem.com` |
+
+| Usuário       | Email                   | Perfil   |
+|---------------|-------------------------|----------|
+| Administrador | admin@parkingsystem.com | admin    |
+| Operador      | joao@parkingsystem.com  | operator |
+| Visualizador  | ana@parkingsystem.com   | viewer   |
+
+As senhas `SEED_*` só são aplicadas na primeira criação do volume do banco. Em um volume já existente, troque a senha pela administração do sistema ou direto no banco.
 
 ---
 
@@ -213,6 +232,8 @@ Para impressão direta em impressora térmica, configure o navegador para imprim
 | `audit_logs` | Log de auditoria |
 
 ### Acessar o banco
+O Postgres não é publicado no host. Use a rede do container e o usuário definido em `POSTGRES_USER` / `POSTGRES_DB`:
+
 ```bash
 docker exec -it parking_db psql -U parking_user -d parking_system
 ```
@@ -251,23 +272,27 @@ docker exec parking_db pg_dump -U parking_user parking_system > backup.sql
 
 ## ⚙️ Variáveis de Ambiente
 
-### Backend (`docker-compose.yml`)
-```env
-NODE_ENV=production
-PORT=3001
-DB_HOST=db
-DB_PORT=5432
-DB_USER=parking_user
-DB_PASSWORD=parking_secure_pass_2024
-DB_NAME=parking_system
-JWT_SECRET=super_secret_jwt_key_parking_2024
-CORS_ORIGIN=http://localhost:3000
-```
+Copie `.env.example` para `.env` na raiz do repositório e preencha os valores. O Docker Compose interpola `${VAR}` a partir desse arquivo. Não coloque segredos no compose nem neste README.
 
-### Frontend (build arg)
-```env
-VITE_API_URL=http://localhost:3001
-```
+| Variável | Obrigatória | Descrição |
+|----------|-------------|-----------|
+| `POSTGRES_USER` | não (padrão `parking_user`) | Usuário do Postgres |
+| `POSTGRES_PASSWORD` | sim | Senha do Postgres |
+| `POSTGRES_DB` | não (padrão `parking_system`) | Nome do banco |
+| `SEED_ADMIN_PASSWORD` | sim na primeira subida | Senha inicial do administrador |
+| `SEED_OPERATOR_PASSWORD` | sim na primeira subida | Senha inicial do operador |
+| `SEED_VIEWER_PASSWORD` | sim na primeira subida | Senha inicial do visualizador |
+| `DB_HOST` | não (padrão `db`) | Host visto pela API |
+| `DB_PORT` | não (padrão `5432`) | Porta interna do Postgres |
+| `DB_USER` | não (padrão `parking_user`) | Usuário usado pela API |
+| `DB_PASSWORD` | sim | Deve coincidir com `POSTGRES_PASSWORD` |
+| `DB_NAME` | não (padrão `parking_system`) | Banco usado pela API |
+| `JWT_SECRET` | sim | Sem valor padrão; a API recusa iniciar sem ele |
+| `CORS_ORIGIN` | não | Origem do frontend (`http://localhost:8080` no Compose) |
+| `PORT` | não (padrão `3001`) | Porta da API |
+| `NODE_ENV` | não | `production` no Compose |
+| `LOG_LEVEL` | não (padrão `info`) | Nível do Winston |
+| `VITE_API_URL` | não | URL da API embutida no build do frontend |
 
 ---
 
@@ -276,14 +301,14 @@ VITE_API_URL=http://localhost:3001
 ```bash
 # Backend
 cd backend
-npm install
-cp .env.example .env   # configure o banco local
-npm run dev            # porta 3001
+npm ci
+cp ../.env.example .env   # DB_HOST=localhost se o Postgres não estiver na rede do Compose
+npm run dev               # porta 3001
 
 # Frontend
 cd frontend
-npm install
-npm run dev            # porta 3000
+npm ci
+npm run dev               # porta 3000
 ```
 
 ---
@@ -315,12 +340,16 @@ docker compose ps
 ## 🔐 Segurança
 
 - Autenticação JWT com expiração de 8 horas
+- `JWT_SECRET` obrigatório no ambiente, sem segredo padrão no código
+- Senhas da aplicação e do banco somente via `.env` (arquivo ignorado pelo Git)
+- Postgres acessível apenas na rede interna do Compose
 - Senhas com bcrypt (salt rounds: 12)
 - Rate limiting: 500 req/15min por IP
 - CORS configurado por origem
 - Helmet.js para headers de segurança
 - Controle de acesso por perfil (RBAC)
 - Queries parametrizadas (prevenção de SQL injection)
+- Segredos que já entraram no histórico do Git devem ser tratados como comprometidos e rotacionados antes de qualquer implantação real
 
 ---
 
