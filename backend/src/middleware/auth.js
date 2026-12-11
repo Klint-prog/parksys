@@ -10,7 +10,7 @@ const authenticate = async (req, res, next) => {
       return res.status(401).json({ error: 'Token de acesso não fornecido' });
     }
 
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'secret');
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
     
     const result = await query(
       'SELECT id, name, email, role, is_active FROM users WHERE id = $1',

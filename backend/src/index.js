@@ -1,4 +1,12 @@
 require('dotenv').config();
+
+// Sem segredo padrão: JWT_SECRET vazio ou ausente impede a subida da API.
+const jwtSecret = process.env.JWT_SECRET;
+if (typeof jwtSecret !== 'string' || jwtSecret.trim() === '') {
+  console.error('FATAL: JWT_SECRET ausente ou vazio. Defina JWT_SECRET no ambiente. A API não inicia sem um segredo explícito.');
+  process.exit(1);
+}
+
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
